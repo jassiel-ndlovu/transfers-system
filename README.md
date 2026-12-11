@@ -23,4 +23,4 @@ Needs Node 22 and PostgreSQL 14 or later.
 ## Assumptions
 
 - A recipient belongs to one customer. The database rejects transfers to another customer's recipient.
-- Monthly totals leave out FAILED and CANCELLED transfers, and the month starts at midnight in Harare.
+- Monthly totals count every status, as the brief doesn't exclude any. The list in query (b) can be trimmed. The month starts at midnight in Harare.
