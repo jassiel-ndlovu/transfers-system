@@ -21,7 +21,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </Suspense>
       </main>
       <footer className="mt-auto text-sm text-slate-500">
-        Graduate trainee practical. Not an official Wiremit product, and no real money moves.
+        Note that this site is a reproduction of Wiremit&apos;s version transfers system completed as part of the graduate trainee practical. This is not an official Wiremit product, and no real money is involved in the demonstration.
       </footer>
     </div>
   );
