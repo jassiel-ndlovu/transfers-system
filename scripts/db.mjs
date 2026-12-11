@@ -5,9 +5,10 @@ import pg from "pg";
 
 if (existsSync(".env")) loadEnvFile(".env");
 
-const url = process.env.DATABASE_URL;
+// Imported after .env is loaded because it reads the environment straight away.
+const { databaseMode, databaseUrl: url, databaseVariable } = await import("../lib/database-url.mjs");
 if (!url) {
-  console.error("DATABASE_URL is not set. Copy .env.example to .env and fill it in.");
+  console.error(`${databaseVariable} is not set. Copy .env.example to .env and fill it in.`);
   process.exit(1);
 }
 
@@ -42,7 +43,7 @@ async function create() {
 async function drop() {
   // Guards against wiping a hosted database.
   const { hostname } = new URL(url);
-  if (!["localhost", "127.0.0.1", "db"].includes(hostname)) {
+  if (databaseMode !== "local" || !["localhost", "127.0.0.1", "db"].includes(hostname)) {
     throw new Error(`Refusing to reset a database on ${hostname}.`);
   }
   await withClient(url, (client) =>
@@ -85,7 +86,7 @@ if (!commands[command]) {
 
 try {
   await commands[command]();
-  console.log(`db ${command}: done`);
+  console.log(`db ${command}: done (${databaseMode})`);
 } catch (error) {
   console.error(`db ${command} failed: ${error.message || error.code}`);
   process.exit(1);

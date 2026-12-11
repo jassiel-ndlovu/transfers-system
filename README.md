@@ -1,28 +1,59 @@
 # Wiremit transfers service
 
-Customers send USD to their saved recipients. Built with Next.js, Prisma and PostgreSQL.
+Customers send USD to recipients they have saved. Wiremit charges 3% of the amount, with a minimum fee of USD 2.00. Built with Next.js, Prisma and PostgreSQL.
 
-## Setup
+## Start the service
 
-Needs Node 22 and PostgreSQL 14 or later.
+You need [Docker](https://www.docker.com/products/docker-desktop/).
 
-1. `npm install`
-2. Copy `.env.example` to `.env` and set your Postgres password.
-3. `npm run db:setup`
+```bash
+docker compose up --build
+```
 
-## Commands
+This starts PostgreSQL, loads the tables and sample data, and serves the API at http://localhost:3000. Check it at http://localhost:3000/health.
 
-| Command | What it does |
-| --- | --- |
-| `npm run db:setup` | Creates the database, tables and sample data |
-| `npm run db:reset` | Rebuilds the tables and sample data (local only, deletes existing data) |
-| `npm run db:queries` | Runs the three queries in `db/queries.sql` |
-| `npm run db:check` | Checks the Prisma schema matches the database |
-| `npm test` | Runs the tests (needs the database) |
+Stop it with `Ctrl+C`. To start again with fresh sample data:
 
-## API
+```bash
+docker compose down -v
+docker compose up --build
+```
 
-Start it with `npm run dev`, then call `http://localhost:3000`.
+## Try it
+
+These commands are for PowerShell.
+
+```powershell
+$customer = "http://localhost:3000/customers/10000000-0000-4000-8000-000000000001"
+$data = @{
+  customerId  = "10000000-0000-4000-8000-000000000001"
+  recipientId = "20000000-0000-4000-8000-000000000001"
+  amount      = 100
+}
+
+# Create a transfer
+$transfer = Invoke-RestMethod http://localhost:3000/transfers -Method Post -ContentType application/json -Body ($data | ConvertTo-Json)
+$transfer
+
+# Try an invalid amount. curl shows the error message, which Invoke-RestMethod hides.
+$data.amount = 5
+$data | ConvertTo-Json | curl.exe -s http://localhost:3000/transfers -H "Content-Type: application/json" --data-binary "@-"
+
+# Cancel the transfer
+Invoke-RestMethod "http://localhost:3000/transfers/$($transfer.id)/cancel" -Method Patch
+
+# List the customer's cancelled transfers
+Invoke-RestMethod "$customer/transfers?status=CANCELLED"
+```
+
+Run the three queries from Task 1:
+
+```powershell
+docker compose cp db/queries.sql db:/tmp/queries.sql
+docker compose exec db psql -U postgres -d wiremit_transfers -f /tmp/queries.sql
+```
+
+## Endpoints
 
 | Endpoint | Returns |
 | --- | --- |
@@ -32,24 +63,70 @@ Start it with `npm run dev`, then call `http://localhost:3000`.
 | `PATCH /transfers/{id}/cancel` | 200, 404, or 409 if it isn't PENDING |
 | `GET /customers/{id}/transfers?status=` | 200 newest first, 400 for a bad status, 404 for an unknown customer |
 
-Errors look like `{ "error": "amount must be between 10 and 1000" }`. Sample IDs are in `db/seed.sql`.
+Errors look like `{ "error": "amount must be between 10 and 1000" }`. Sample IDs are in [db/seed.sql](db/seed.sql).
 
-In PowerShell:
+## Run it without Docker
 
-```powershell
-$body = @{
-  customerId  = "10000000-0000-4000-8000-000000000001"
-  recipientId = "20000000-0000-4000-8000-000000000001"
-  amount      = 100
-} | ConvertTo-Json
-Invoke-RestMethod http://localhost:3000/transfers -Method Post -ContentType application/json -Body $body
+You need Node 22 and PostgreSQL 14 or later.
+
+1. `npm install`
+2. Copy `.env.example` to `.env` and set your Postgres password in `DATABASE_URL`.
+3. `npm run db:setup`
+4. `npm run dev`
+
+### Choosing a database
+
+`DATABASE_MODE` in `.env` sets which database the app and the `db:` commands use. Restart the app after changing it.
+
+| Mode | Uses |
+| --- | --- |
+| `local` (default) | `DATABASE_URL` |
+| `remote` | `REMOTE_DATABASE_URL`, a [Neon](https://neon.tech) connection string |
+
+To set up Neon, switch to `remote` and run `npm run db:setup` once. Docker and the tests always use a local database.
+
+## Run the tests
+
+With the steps above done, run:
+
+```bash
+npm test
 ```
 
-Routes live in `app/(api)` and stay thin. The logic is in `lib/transfers.ts` and the input checks in `lib/validation.ts`.
+GitHub Actions runs the tests and the Docker setup on every push.
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:setup` | Creates the database, tables and sample data |
+| `npm run db:reset` | Deletes everything and reloads the sample data (local only) |
+| `npm run db:queries` | Runs the queries in [db/queries.sql](db/queries.sql) |
+| `npm run db:check` | Checks the Prisma schema matches the database |
+
+## Where things are
+
+| Path | Contents |
+| --- | --- |
+| `db/` | Tables, sample data and queries |
+| `app/(api)/` | Endpoints |
+| `lib/` | Fee calculation, validation and transfer logic |
+| `tests/` | Automated tests |
+
+## Where I focused
+
+Backend. Mistakes in a payments service cost people money, so I spent most of the time on correct amounts, clear validation and tests. The database enforces the main rules too: it rejects a bad amount, a wrong total, or a recipient who belongs to someone else.
 
 ## Assumptions
 
-- A recipient belongs to one customer. The database rejects transfers to another customer's recipient.
-- Monthly totals count every status, as the brief doesn't exclude any. The list in query (b) can be trimmed. The month starts at midnight in Harare.
+- A customer can only send to their own recipients.
+- Monthly totals in query (b) count every status, and the month starts at midnight in Harare.
 - `POST /transfers` returns 400 for an unknown customer, since the ID is part of the input.
-- The API has no authentication because the brief doesn't ask for it.
+- Amounts can have at most 2 decimal places.
+
+## What I would do next
+
+- Add authentication. Anyone who can reach the API can currently see and cancel any transfer.
+- Add idempotency keys, so a retried request doesn't create a second transfer.
+- Encrypt personal details such as names and emails in the database.
+- Record who changed a transfer's status and when.
+- Split long transfer lists into pages.
+- Build a web page for creating and viewing transfers.
