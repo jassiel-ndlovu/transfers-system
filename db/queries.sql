@@ -14,7 +14,7 @@ WHERE t.status = 'PENDING'
 ORDER BY t.created_at;
 
 -- (b) Total amount and fees per customer this month, highest first
--- FAILED and CANCELLED are left out because that money never moved.
+-- Every status counts for now. Remove one from the list to leave it out.
 -- The month starts at midnight in Harare, whatever the server timezone is.
 SELECT c.id,
        c.full_name AS customer,
@@ -22,7 +22,7 @@ SELECT c.id,
        SUM(t.fee) AS total_fees
 FROM customers c
 JOIN transfers t ON t.customer_id = c.id
-WHERE t.status IN ('PENDING', 'PAID')
+WHERE t.status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')
   AND t.created_at >= date_trunc('month', now(), 'Africa/Harare')
 GROUP BY c.id, c.full_name
 ORDER BY total_amount DESC;

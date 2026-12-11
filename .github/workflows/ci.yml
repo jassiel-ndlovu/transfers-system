@@ -15,6 +15,8 @@ jobs:
           # Throwaway database that only exists for this run.
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: wiremit_transfers
+          # Match local machines, so timezone bugs show up here too.
+          TZ: Africa/Harare
         ports: ["5432:5432"]
         options: >-
           --health-cmd pg_isready
