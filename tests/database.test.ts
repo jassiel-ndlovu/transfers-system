@@ -1,9 +1,5 @@
-import { existsSync } from "node:fs";
-import { loadEnvFile } from "node:process";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
-
-if (existsSync(".env")) loadEnvFile(".env");
 
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 
