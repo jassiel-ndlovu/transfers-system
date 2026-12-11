@@ -1,36 +1,26 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wiremit transfers service
 
-## Getting Started
+Customers send USD to their saved recipients. Built with Next.js, Prisma and PostgreSQL.
 
-First, run the development server:
+## Setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Needs Node 22 and PostgreSQL 14 or later.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. `npm install`
+2. Copy `.env.example` to `.env` and set your Postgres password.
+3. `npm run db:setup`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+| --- | --- |
+| `npm run db:setup` | Creates the database, tables and sample data |
+| `npm run db:reset` | Rebuilds the tables and sample data (local only, deletes existing data) |
+| `npm run db:queries` | Runs the three queries in `db/queries.sql` |
+| `npm run db:check` | Checks the Prisma schema matches the database |
+| `npm test` | Runs the tests (needs the database) |
 
-## Learn More
+## Assumptions
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- A recipient belongs to one customer. The database rejects transfers to another customer's recipient.
+- Monthly totals leave out FAILED and CANCELLED transfers, and the month starts at midnight in Harare.

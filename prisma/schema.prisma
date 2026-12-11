@@ -1,0 +1,61 @@
+// Mirrors db/schema.sql. `npm run db:check` fails if the two drift apart.
+// CHECK constraints only exist in the SQL because Prisma can't express them.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TransferStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+
+  @@map("transfer_status")
+}
+
+model Customer {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  fullName   String      @map("full_name") @db.VarChar(120)
+  email      String      @unique @db.VarChar(255)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  recipients Recipient[]
+  transfers  Transfer[]
+
+  @@map("customers")
+}
+
+model Recipient {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId String     @map("customer_id") @db.Uuid
+  fullName   String     @map("full_name") @db.VarChar(120)
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  customer   Customer   @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  transfers  Transfer[]
+
+  @@unique([customerId, id])
+  @@map("recipients")
+}
+
+model Transfer {
+  id          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId  String         @map("customer_id") @db.Uuid
+  recipientId String         @map("recipient_id") @db.Uuid
+  amount      Decimal        @db.Decimal(10, 2)
+  fee         Decimal        @db.Decimal(10, 2)
+  total       Decimal        @db.Decimal(10, 2)
+  status      TransferStatus @default(PENDING)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  customer    Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  // Joined on both columns so a recipient always belongs to the sender.
+  recipient   Recipient      @relation(fields: [customerId, recipientId], references: [customerId, id], onDelete: Restrict, onUpdate: NoAction, map: "transfers_recipient_owner_fkey")
+
+  @@index([customerId, createdAt(sort: Desc)], map: "transfers_customer_created_idx")
+  @@index([status, createdAt], map: "transfers_status_created_idx")
+  @@map("transfers")
+}
