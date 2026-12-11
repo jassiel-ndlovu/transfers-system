@@ -2,6 +2,8 @@
 
 Customers send USD to recipients they have saved. Wiremit charges 3% of the amount, with a minimum fee of USD 2.00. Built with Next.js, Prisma and PostgreSQL.
 
+**Live site:** https://transfers-system.vercel.app, hosted on Vercel with a Neon database. It only holds sample data and has no login.
+
 ## Start the service
 
 You need [Docker](https://www.docker.com/products/docker-desktop/).
