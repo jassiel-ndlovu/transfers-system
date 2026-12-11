@@ -2,6 +2,8 @@
 
 Customers send USD to recipients they have saved. Wiremit charges 3% of the amount, with a minimum fee of USD 2.00. Built with Next.js, Prisma and PostgreSQL.
 
+**Live site:** https://transfers-system.vercel.app, hosted on Vercel with a Neon database. It only holds sample data and has no login.
+
 ## Start the service
 
 You need [Docker](https://www.docker.com/products/docker-desktop/).
@@ -10,7 +12,7 @@ You need [Docker](https://www.docker.com/products/docker-desktop/).
 docker compose up --build
 ```
 
-This starts PostgreSQL, loads the tables and sample data, and serves the API at http://localhost:3000. Check it at http://localhost:3000/health.
+This starts PostgreSQL, loads the tables and sample data, and serves the app at http://localhost:3000. Check the API at http://localhost:3000/health.
 
 Stop it with `Ctrl+C`. To start again with fresh sample data:
 
@@ -21,7 +23,9 @@ docker compose up --build
 
 ## Try it
 
-These commands are for PowerShell.
+Open http://localhost:3000 to send, view and cancel transfers. There is no login, so pick a customer under "Sending as".
+
+To use the API directly, run these in order. They are for PowerShell.
 
 ```powershell
 $customer = "http://localhost:3000/customers/10000000-0000-4000-8000-000000000001"
@@ -108,12 +112,15 @@ GitHub Actions runs the tests and the Docker setup on every push.
 | --- | --- |
 | `db/` | Tables, sample data and queries |
 | `app/(api)/` | Endpoints |
+| `app/page.tsx`, `components/` | Web page |
 | `lib/` | Fee calculation, validation and transfer logic |
 | `tests/` | Automated tests |
 
 ## Where I focused
 
 Backend. Mistakes in a payments service cost people money, so I spent most of the time on correct amounts, clear validation and tests. The database enforces the main rules too: it rejects a bad amount, a wrong total, or a recipient who belongs to someone else.
+
+The web page is small and uses the same logic and checks as the API. It follows the colours of wiremit.com, with Outfit in place of their paid font.
 
 ## Assumptions
 
@@ -129,4 +136,3 @@ Backend. Mistakes in a payments service cost people money, so I spent most of th
 - Encrypt personal details such as names and emails in the database.
 - Record who changed a transfer's status and when.
 - Split long transfer lists into pages.
-- Build a web page for creating and viewing transfers.
