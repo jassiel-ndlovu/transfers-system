@@ -2,7 +2,7 @@
 
 Customers send USD to recipients they have saved. Wiremit charges 3% of the amount, with a minimum fee of USD 2.00. Built with Next.js, Prisma and PostgreSQL.
 
-**Live site:** https://transfers-system.vercel.app, hosted on Vercel with a Neon database. It only holds sample data. It requires no has no login.
+**Live site:** https://transfers-system.vercel.app, hosted on Vercel with a Neon database. It only holds sample data. It has no login.
 
 ## Start the service
 
@@ -23,7 +23,7 @@ docker compose up --build
 
 ## To run
 
-Open http://localhost:3000 to send, view and cancel transfers.
+Open http://localhost:3000 to send, view and cancel transfers. There is no login, so pick a customer under "Sending as".
 
 To use the API directly, run these in order in PowerShell.
 
@@ -41,7 +41,7 @@ $transfer
 
 # Try an invalid amount
 $data.amount = 5
-$data | ConvertTo-Json | curl -s http://localhost:3000/transfers -H "Content-Type: application/json" --data-binary "@-"
+$data | ConvertTo-Json | curl.exe -s http://localhost:3000/transfers -H "Content-Type: application/json" --data-binary "@-"
 
 # Cancel the transfer
 Invoke-RestMethod "http://localhost:3000/transfers/$($transfer.id)/cancel" -Method Patch
