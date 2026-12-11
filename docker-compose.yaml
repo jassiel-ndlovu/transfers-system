@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      # Local default so one command is enough. The database isn't exposed outside Docker.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wiremit_local}
+      POSTGRES_DB: wiremit_transfers
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Postgres runs these in order the first time it starts.
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/1-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/2-seed.sql:ro
+    healthcheck:
+      # Over TCP, because Postgres only listens there once the SQL files have loaded.
+      test: pg_isready -h 127.0.0.1 -U postgres -d wiremit_transfers
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Always the database above, whatever DATABASE_MODE is in .env.
+      DATABASE_MODE: local
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-wiremit_local}@db:5432/wiremit_transfers
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 6s
+      retries: 10
+
+volumes:
+  db-data:

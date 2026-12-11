@@ -1,0 +1,6 @@
+.git
+.next
+node_modules
+lib/generated
+# Secrets are passed in at runtime, never baked into the image.
+.env*

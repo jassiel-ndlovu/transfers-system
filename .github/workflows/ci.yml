@@ -38,3 +38,14 @@ jobs:
       - run: npm run db:queries
       - run: npm test
       - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # --wait fails the job if a container never becomes healthy.
+      - run: docker compose up --build --wait --wait-timeout 180
+      - run: curl --fail localhost:3000/health
+      - run: curl --fail localhost:3000/customers/10000000-0000-4000-8000-000000000001/transfers
+      - run: docker compose logs
+        if: failure()

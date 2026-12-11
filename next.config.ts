@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Gives Docker a small server with only the files it needs.
+  output: "standalone",
   experimental: {
     agentFeedback: true,
   },
