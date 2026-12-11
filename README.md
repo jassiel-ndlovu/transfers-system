@@ -2,7 +2,7 @@
 
 Customers send USD to recipients they have saved. Wiremit charges 3% of the amount, with a minimum fee of USD 2.00. Built with Next.js, Prisma and PostgreSQL.
 
-**Live site:** https://transfers-system.vercel.app, hosted on Vercel with a Neon database. It only holds sample data and has no login.
+**Live site:** https://transfers-system.vercel.app, hosted on Vercel with a Neon database. It only holds sample data. It requires no has no login.
 
 ## Start the service
 
@@ -21,11 +21,11 @@ docker compose down -v
 docker compose up --build
 ```
 
-## Try it
+## To run
 
-Open http://localhost:3000 to send, view and cancel transfers. There is no login, so pick a customer under "Sending as".
+Open http://localhost:3000 to send, view and cancel transfers.
 
-To use the API directly, run these in order. They are for PowerShell.
+To use the API directly, run these in order in PowerShell.
 
 ```powershell
 $customer = "http://localhost:3000/customers/10000000-0000-4000-8000-000000000001"
@@ -39,9 +39,9 @@ $data = @{
 $transfer = Invoke-RestMethod http://localhost:3000/transfers -Method Post -ContentType application/json -Body ($data | ConvertTo-Json)
 $transfer
 
-# Try an invalid amount. curl shows the error message, which Invoke-RestMethod hides.
+# Try an invalid amount
 $data.amount = 5
-$data | ConvertTo-Json | curl.exe -s http://localhost:3000/transfers -H "Content-Type: application/json" --data-binary "@-"
+$data | ConvertTo-Json | curl -s http://localhost:3000/transfers -H "Content-Type: application/json" --data-binary "@-"
 
 # Cancel the transfer
 Invoke-RestMethod "http://localhost:3000/transfers/$($transfer.id)/cancel" -Method Patch
@@ -106,7 +106,7 @@ GitHub Actions runs the tests and the Docker setup on every push.
 | `npm run db:queries` | Runs the queries in [db/queries.sql](db/queries.sql) |
 | `npm run db:check` | Checks the Prisma schema matches the database |
 
-## Where things are
+## Directory
 
 | Path | Contents |
 | --- | --- |
@@ -129,7 +129,7 @@ The web page is small and uses the same logic and checks as the API. It follows 
 - `POST /transfers` returns 400 for an unknown customer, since the ID is part of the input.
 - Amounts can have at most 2 decimal places.
 
-## What I would do next
+## Future work
 
 - Add authentication. Anyone who can reach the API can currently see and cancel any transfer.
 - Add idempotency keys, so a retried request doesn't create a second transfer.
